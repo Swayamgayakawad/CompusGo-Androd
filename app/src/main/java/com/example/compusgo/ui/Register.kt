@@ -1,6 +1,6 @@
 package com.example.compusgo.ui
 
-import com.example.compusgo.ViweModel.LoginViewModel
+import com.example.compusgo.viewmodel.LoginViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -204,9 +204,9 @@ fun UserData(viewModel: LoginViewModel,navController: NavHostController) {
                 viewModel.registerUser(
                     onSuccess = {
                         navController.navigate("login") {
-                            popUpTo("register") {
-                                inclusive = true
-                            }
+//                            popUpTo("register") {
+//                                inclusive = true
+//                            }
                         }
                     }
                 )

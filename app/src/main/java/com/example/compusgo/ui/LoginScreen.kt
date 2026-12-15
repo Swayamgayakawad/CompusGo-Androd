@@ -1,7 +1,7 @@
 package com.example.compusgo.ui
 
-import com.example.compusgo.ViweModel.LoginViewModel
-import com.example.compusgo.ViweModel.Status
+import com.example.compusgo.viewmodel.LoginViewModel
+import com.example.compusgo.viewmodel.Status
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -92,12 +92,12 @@ fun mid(viewModel: LoginViewModel, NavControl: NavHostController) {
     ) {
 
         OutlinedTextField(
-            value = viewModel.USN,
+            value = viewModel.loginIdentifier,
             onValueChange = {
-                viewModel.onUSNChange(it)
+                viewModel.onLoginIdentifierChange(it)
             },
             label = {
-                Text("USN")
+                Text("Email or USN")
             },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -126,19 +126,21 @@ fun mid(viewModel: LoginViewModel, NavControl: NavHostController) {
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
+
             Spacer(modifier = Modifier.height(12.dp))
         }
 
         Button(
             onClick = {
-                viewModel.loginUser(onSuccess = {
-                    if(Status.isLoggedIn) {
-                        NavControl.navigate("home")
+                viewModel.loginUser(
+                    onSuccess = {
+                        NavControl.navigate("home") {
+                            popUpTo("login") {
+                                inclusive = true
+                            }
+                        }
                     }
-                    else{
-                        NavControl.navigate("login")
-                    }
-                })
+                )
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -152,13 +154,12 @@ fun mid(viewModel: LoginViewModel, NavControl: NavHostController) {
     }
 }
 
-
 @Composable
 fun bottom(NavControl: NavHostController) {
 
     Button(
         onClick = {
-            NavControl.navigate("register")
+            NavControl.navigate("verify")
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -172,13 +173,3 @@ fun bottom(NavControl: NavHostController) {
 }
 
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-
-    val navController = rememberNavController()
-
-//    LoginScreen(
-//        NavControl = navController
-//    )
-}

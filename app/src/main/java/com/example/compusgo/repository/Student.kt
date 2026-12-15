@@ -11,7 +11,8 @@ data class Student(
     val sem: Int,
     val name: String,
     val email: String,
-    val password: String
+    val password: String,
+    val section: String
 )
 
 

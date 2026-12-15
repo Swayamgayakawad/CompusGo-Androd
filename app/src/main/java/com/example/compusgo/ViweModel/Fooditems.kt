@@ -1,5 +1,5 @@
 
-package com.example.compusgo.ViewModel
+package com.example.compusgo.viewmodel
 
 import com.example.compusgo.R
 

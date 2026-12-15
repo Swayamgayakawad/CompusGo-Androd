@@ -6,14 +6,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.example.compusgo.viewmodel.Payment
 import com.example.compusgo.viewmodel.CartViewModel
 
 @Composable
@@ -21,8 +23,10 @@ fun CartScreen(
     navController: NavHostController,
     cartViewModel: CartViewModel
 ) {
-
+    val context = LocalContext.current
+    val payment = Payment()
     val cartItems = cartViewModel.cartItems
+    var showSuccessDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -100,11 +104,25 @@ fun CartScreen(
 
                     Button(
                         onClick = {
-                            navController.navigate("checkout")
+                            showSuccessDialog = true
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Place Order")
+                        Text("Place Order & Simulate Payment")
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            payment.openUpiPayment(
+                                context,
+                                cartViewModel.getTotalPrice().toString()
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Pay via UPI App (PhonePe / GPay)")
                     }
 
                     TextButton(
@@ -118,6 +136,25 @@ fun CartScreen(
                 }
             }
         }
+    }
+
+    if (showSuccessDialog) {
+        AlertDialog(
+            onDismissRequest = { showSuccessDialog = false },
+            title = { Text("Order Placed Successfully! 🎉") },
+            text = { Text("Payment of ₹${cartViewModel.getTotalPrice()} was received successfully. Your order is confirmed!") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSuccessDialog = false
+                        cartViewModel.clearCart()
+                        navController.popBackStack()
+                    }
+                ) {
+                    Text("OK")
+                }
+            }
+        )
     }
 }
 

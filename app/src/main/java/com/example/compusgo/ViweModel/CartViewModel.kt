@@ -3,7 +3,6 @@ package com.example.compusgo.viewmodel
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
-import com.example.compusgo.ViewModel.FoodItem
 
 data class CartItem(
     val food: FoodItem,

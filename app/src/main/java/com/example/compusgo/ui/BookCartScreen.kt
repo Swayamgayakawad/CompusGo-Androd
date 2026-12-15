@@ -19,10 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 import androidx.navigation.NavHostController
-import com.example.compusgo.ViweModel.BookStorViweModel
+import com.example.compusgo.viewmodel.BookStorViweModel
+import com.example.compusgo.viewmodel.Payment
 
 // 1. Main Screen
 @Composable
@@ -220,7 +222,7 @@ fun BookCartItem(
 }
 
 
-// 5. Quantity Controls
+
 @Composable
 fun BookQuantityControl(
     quantity: Int,
@@ -261,11 +263,12 @@ fun BookQuantityControl(
 }
 
 
-// 6. Bottom Total and Order
 @Composable
 fun BookCartBottomBar(
     totalPrice: Int
 ) {
+    val context = LocalContext.current
+    val payment = Payment()
 
     Card(
         modifier = Modifier
@@ -300,7 +303,10 @@ fun BookCartBottomBar(
 
             Button(
                 onClick = {
-                    // TODO: Navigate to checkout
+                    payment.openUpiPayment(
+                        context,
+                        totalPrice.toString()
+                    )
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {

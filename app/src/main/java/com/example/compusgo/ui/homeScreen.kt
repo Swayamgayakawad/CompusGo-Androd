@@ -332,7 +332,10 @@ fun Body(navController: NavHostController) {
             QuickAccessCard(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.Percent,
-                title = "Attendance"
+                title = "Attendance",
+                onClick = {
+                    navController.navigate("attendance")
+                }
             )
 
             QuickAccessCard(

@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.example.compusgo.R
-import com.example.compusgo.ViweModel.LoginViewModel
+import com.example.compusgo.viewmodel.LoginViewModel
 import kotlinx.coroutines.delay
 
 @Composable

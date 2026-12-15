@@ -2,33 +2,30 @@
 package com.example.compusgo.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
-
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
 import androidx.navigation.NavHostController
 import com.example.compusgo.R
-import com.example.compusgo.ViweModel.BookStorViweModel
+import com.example.compusgo.viewmodel.BookStorViweModel
 
 data class Book(
     val title: String,
@@ -37,8 +34,9 @@ data class Book(
 )
 
 @Composable
-fun BookStoreScreen(navController: NavHostController) {
-    val bookViewModel: BookStorViweModel = viewModel()
+fun BookStoreScreen(navController: NavHostController, bookViewModel: BookStorViweModel) {
+
+
 
     val books = listOf(
         Book("Record Book", 65, R.drawable.record_book),
@@ -51,7 +49,6 @@ fun BookStoreScreen(navController: NavHostController) {
     )
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
 
@@ -59,19 +56,27 @@ fun BookStoreScreen(navController: NavHostController) {
             columns = GridCells.Fixed(2),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 12.dp),
-
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-
+                .padding(innerPadding),
+            contentPadding = PaddingValues(
+                horizontal = 14.dp,
+                vertical = 12.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
             item(
                 span = { GridItemSpan(2) },
-                key = "book_header"
+                key = "header"
             ) {
-                bookTop(navController)
+                BookTop(navController)
+            }
+
+            item(
+                span = { GridItemSpan(2) },
+                key = "store_info"
+            ) {
+                StoreInfo(books.size)
             }
 
             items(
@@ -79,186 +84,308 @@ fun BookStoreScreen(navController: NavHostController) {
                 key = { it.title }
             ) { book ->
 
-                bookCard(
-                    title = book.title,
-                    price = book.price,
-                    image = book.image,
+                BookCard(
+                    book = book,
                     viewModel = bookViewModel
                 )
             }
 
             item(
                 span = { GridItemSpan(2) },
-                key = "book_footer"
+                key = "footer"
             ) {
-                bookBottom()
+                BookBottom()
             }
         }
     }
 }
 
 @Composable
-fun bookTop(navController: NavHostController) {
+fun BookTop(navController: NavHostController) {
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp),
-
+            .padding(top = 8.dp, bottom = 18.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        Column {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
 
             Text(
-                text = "Welcome to",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "CampusGo",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "Campus Book Store 📚",
+                text = "Book Store 📚",
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "Everything you need for college",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        Button(
+        FilledTonalButton(
             onClick = {
                 navController.navigate("book_cart")
             },
             shape = RoundedCornerShape(14.dp),
             contentPadding = PaddingValues(
-                horizontal = 12.dp,
+                horizontal = 14.dp,
                 vertical = 12.dp
             )
         ) {
 
             Icon(
                 imageVector = Icons.Default.ShoppingCart,
-                contentDescription = "Book Cart"
+                contentDescription = "Shopping Cart"
             )
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(Modifier.width(6.dp))
 
             Text("Cart")
         }
     }
 }
 
-
-
 @Composable
-fun bookCard(
-    title: String,
-    price: Int,
-    image: Int,
-    viewModel: BookStorViweModel
-) {
-
-    val quantity = viewModel.getQuantity(title)
+fun StoreInfo(totalBooks: Int) {
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(6.dp),
-
+            .padding(bottom = 4.dp),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(4.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+
+                Text(
+                    text = "College Essentials",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+
+                Text(
+                    text = "Shop your academic supplies here",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+
+                Text(
+                    text = "$totalBooks Items",
+                    modifier = Modifier.padding(
+                        horizontal = 10.dp,
+                        vertical = 8.dp
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun BookCard(
+    book: Book,
+    viewModel: BookStorViweModel
+) {
+
+    val quantity = viewModel.getQuantity(book.title)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
 
         Column(
             modifier = Modifier.padding(10.dp)
         ) {
 
-            Image(
-                painter = painterResource(id = image),
-                contentDescription = title,
-
+            // Product Image
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(145.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .height(130.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
 
-                contentScale = ContentScale.Fit
-            )
+                Image(
+                    painter = painterResource(id = book.image),
+                    contentDescription = book.title,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(8.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
 
+            // Product Name
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2
+                text = book.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                minLines = 2
             )
 
+            Spacer(Modifier.height(4.dp))
+
+            // Price
             Text(
-                text = "₹$price",
+                text = "₹${book.price}",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
+            // Quantity Controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                // Decrease quantity
-                IconButton(
-                    onClick = {
-                        viewModel.decreaseQuantity(title)
-                    },
-                    enabled = quantity > 0
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = "Decrease"
-                    )
-                }
-
                 Text(
-                    text = quantity.toString(),
-                    style = MaterialTheme.typography.titleMedium
+                    text = "Quantity",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                // Increase quantity
-                IconButton(
-                    onClick = {
-                        viewModel.increaseQuantity(title)
-                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Increase"
+
+                    FilledTonalIconButton(
+                        onClick = {
+                            viewModel.decreaseQuantity(book.title)
+                        },
+                        enabled = quantity > 0,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Default.Remove,
+                            contentDescription = "Decrease quantity"
+                        )
+                    }
+
+                    Text(
+                        text = quantity.toString(),
+                        modifier = Modifier.widthIn(min = 28.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
+
+                    FilledTonalIconButton(
+                        onClick = {
+                            viewModel.increaseQuantity(book.title)
+                        },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Increase quantity"
+                        )
+                    }
                 }
             }
 
-            Text(
-                text = "Subtotal: ₹${price * quantity}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary
+            Spacer(Modifier.height(10.dp))
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant
             )
+
+            Spacer(Modifier.height(8.dp))
+
+            // Subtotal
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+
+                Text(
+                    text = "Subtotal",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text(
+                    text = "₹${book.price * quantity}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
 
-
-
 @Composable
-fun bookBottom() {
+fun BookBottom() {
 
-    Text(
-        text = "Happy Learning! 📖",
-
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(20.dp),
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
 
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+        Text(
+            text = "Happy Learning! 📖",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Text(
+            text = "Your campus essentials, all in one place.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }

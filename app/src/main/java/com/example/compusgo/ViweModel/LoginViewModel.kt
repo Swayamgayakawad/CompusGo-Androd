@@ -1,7 +1,9 @@
-package com.example.compusgo.ViweModel
+
+package com.example.compusgo.viewmodel
 
 import com.example.compusgo.RoomDB.StudentDB
 import com.example.compusgo.RoomDB.StudentRepository
+import com.example.compusgo.repository.StudentApiRepository
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,9 +13,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 import java.util.Calendar
 
-class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
+class LoginViewModel(
+    private val repository: StudentRepository
+) : ViewModel() {
 
     // Student information
 
@@ -44,8 +51,23 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
     var Email by mutableStateOf("")
         private set
 
+    var Otp by mutableStateOf("")
+        private set
+
     var Phone by mutableStateOf("")
         private set
+
+    // OTP state
+
+    private val _otpSent = MutableStateFlow(false)
+    val otpSent = _otpSent.asStateFlow()
+
+    private val _otpVerified = MutableStateFlow(false)
+    val otpVerified = _otpVerified.asStateFlow()
+
+    private var verifiedEmail: String? = null
+
+    // Status
 
     var registrationStatus by mutableStateOf("")
         private set
@@ -53,12 +75,25 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
     var loginStatus by mutableStateOf("")
         private set
 
+    // API repository
+
+    val Apirepository = StudentApiRepository()
+
+    var loginIdentifier by mutableStateOf("")
+        private set
+
+    var authToken by mutableStateOf<String?>(null)
+        private set
 
     // Input functions
 
     fun onUSNChange(value: String) {
         USN = value.trim().uppercase()
         extractUSN(USN)
+    }
+
+    fun onOtpChange(value: String) {
+        Otp = value.filter { it.isDigit() }.take(6)
     }
 
     fun onPasswordChange(value: String) {
@@ -73,14 +108,25 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
         Name = value
     }
 
+    fun onLoginIdentifierChange(value: String) {
+        loginIdentifier = value
+    }
+
     fun onEmailChange(value: String) {
-        Email = value
+        val newEmail = value.trim()
+
+        if (Email.trim().lowercase() != newEmail.lowercase()) {
+            _otpVerified.value = false
+            _otpSent.value = false
+            verifiedEmail = null
+        }
+
+        Email = newEmail
     }
 
     fun onPhoneChange(value: String) {
         Phone = value
     }
-
 
     // Password validation
 
@@ -92,7 +138,6 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
         ) {
             registrationStatus = ""
             true
-
         } else {
 
             registrationStatus =
@@ -106,15 +151,17 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
         }
     }
 
-
     // USN extraction
 
     fun extractUSN(usn: String): Boolean {
 
-        val pattern =
-            Regex("""^\d[A-Z]{2}(\d{2})([A-Z]{2})(\d{3})$""")
+        val pattern = Regex(
+            """^\d[A-Z]{2}(\d{2})([A-Z]{2})(\d{3})$"""
+        )
 
-        val match = pattern.matchEntire(usn.trim().uppercase())
+        val match = pattern.matchEntire(
+            usn.trim().uppercase()
+        )
 
         if (match == null) {
             year = 0
@@ -132,7 +179,6 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
 
         return true
     }
-
 
     // Calculate semester
 
@@ -164,25 +210,35 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
         return if (semester in 1..8) semester else 0
     }
 
-
     // Registration
-
 
     fun registerUser(onSuccess: () -> Unit = {}) {
 
         if (!checkRegistrationPassword()) return
 
+        val name = Name.trim()
+        val email = Email.trim().lowercase()
+        val usn = USN.trim().uppercase()
+        val phone = Phone.trim()
+
         if (
-            USN.isBlank() ||
-            Name.isBlank() ||
-            Phone.isBlank()
+            name.isBlank() ||
+            email.isBlank() ||
+            usn.isBlank() ||
+            phone.isBlank()
         ) {
-            registrationStatus = "USN, Name and Phone cannot be empty"
+            registrationStatus =
+                "Name, Email, USN and Phone cannot be empty"
             return
         }
 
-        if (!extractUSN(USN)) {
+        if (!extractUSN(usn)) {
             registrationStatus = "Invalid USN format"
+            return
+        }
+
+        if (!_otpVerified.value || verifiedEmail != email) {
+            registrationStatus = "Please verify your email first"
             return
         }
 
@@ -194,27 +250,41 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
         viewModelScope.launch {
             try {
 
-                // Check whether USN already exists
-                val existingStudent = repository.getStudentByUSN(USN)
+                registrationStatus = "Checking registration..."
+
+                val existingStudent =
+                    repository.getStudentByUSN(usn)
 
                 if (existingStudent != null) {
                     registrationStatus = "USN already registered"
                     return@launch
                 }
 
-                // Create student object
+                registrationStatus = "Registering student..."
+
+                val response = Apirepository.registerStudent(
+                    name = name,
+                    email = email,
+                    usn = usn,
+                    password = password
+                )
+
+                if (!response.success) {
+                    registrationStatus = response.message
+                    return@launch
+                }
+
                 val newStudent = StudentDB(
-                    USN = USN,
+                    USN = usn,
                     Branch = branch,
                     Year = year,
                     seralNo = serialNumber,
                     Semester = sem,
-                    Name = Name,
-                    Phone = Phone,
+                    Name = name,
+                    Phone = phone,
                     password = password
                 )
 
-                // Save student in Room
                 repository.insertStudent(newStudent)
 
                 registrationStatus = "Registration successful!"
@@ -222,53 +292,131 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
 
                 onSuccess()
 
+            } catch (e: retrofit2.HttpException) {
+
+                val errorBody =
+                    e.response()?.errorBody()?.string()
+
+                println("HTTP CODE: ${e.code()}")
+                println("SERVER ERROR: $errorBody")
+
+                registrationStatus =
+                    "Registration failed: HTTP ${e.code()}"
+
             } catch (e: Exception) {
-                registrationStatus = "Registration failed: ${e.message}"
+
+                println("REGISTRATION ERROR: ${e.message}")
+
+                registrationStatus =
+                    "Registration failed: ${e.message}"
             }
         }
     }
 
-
     // Login
-
 
     fun loginUser(onSuccess: () -> Unit = {}) {
 
-        if (USN.isBlank() || password.isBlank()) {
-            loginStatus = "USN and Password cannot be empty"
+        val identifier = loginIdentifier.trim()
+        val loginPassword = password
+
+        if (identifier.isBlank() || loginPassword.isBlank()) {
+            loginStatus = "Email/USN and Password cannot be empty"
             return
         }
 
         viewModelScope.launch {
             try {
 
-                // Find student using USN
-                val user = repository.getStudentByUSN(USN)
+                loginStatus = "Logging in..."
 
-                if (user == null) {
+                // 1. Login to backend
 
-                    loginStatus = "User not found"
+                val response = Apirepository.login(
+                    identifier = identifier,
+                    password = loginPassword
+                )
 
-                } else if (user.password == password) {
+                // 2. Store JWT temporarily
 
-                    loginStatus = "Login successful"
-                    Status.isLoggedIn = true
+                authToken = response.token
 
-                    onSuccess()
+                loginStatus = "Fetching student profile..."
 
-                } else {
+                // 3. Fetch profile from backend
 
-                    loginStatus = "Incorrect password"
+                val profile = Apirepository.getStudentProfile(
+                    token = response.token
+                )
+
+                // 4. Extract academic details from USN
+
+                val studentUSN = profile.usn.trim().uppercase()
+
+                if (!extractUSN(studentUSN)) {
+                    throw IllegalStateException("Invalid USN received from server")
+                }
+
+                USN = studentUSN
+                Name = profile.name
+                Email = profile.email
+
+                if (sem == 0) {
+                    throw IllegalStateException("Invalid academic semester")
+                }
+
+                // 5. Create RoomDB student object
+
+                val student = StudentDB(
+                    USN = studentUSN,
+                    Branch = branch,
+                    Year = year,
+                    seralNo = serialNumber,
+                    Semester = sem,
+                    Name = profile.name,
+                    Phone = "",
+                    password = ""
+                )
+
+                // 6. Insert or update RoomDB
+
+                repository.saveStudent(student)
+
+                // 7. Login completed
+
+                loginStatus = "Login successful!"
+                Status.isLoggedIn = true
+
+                onSuccess()
+
+            } catch (e: retrofit2.HttpException) {
+
+                val errorBody = e.response()?.errorBody()?.string()
+
+                println("LOGIN HTTP CODE: ${e.code()}")
+                println("LOGIN SERVER ERROR: $errorBody")
+
+                loginStatus = when (e.code()) {
+                    401, 403 -> "Invalid email/USN or password"
+                    else -> "Login failed: HTTP ${e.code()}"
                 }
 
             } catch (e: Exception) {
+
+                println("LOGIN ERROR: ${e.message}")
+
                 loginStatus = "Login failed: ${e.message}"
             }
         }
     }
+
+    // Check logged-in user
+
     fun checkUser(onResult: (Boolean) -> Unit) {
+
         viewModelScope.launch {
             try {
+
                 val user = repository.checkUser()
 
                 Status.isLoggedIn = user != null
@@ -276,7 +424,117 @@ class LoginViewModel(private val repository: StudentRepository) : ViewModel() {
                 onResult(user != null)
 
             } catch (e: Exception) {
+
                 Status.isLoggedIn = false
+                onResult(false)
+            }
+        }
+    }
+
+    // Send OTP
+
+    fun sendOtp() {
+
+        viewModelScope.launch {
+            try {
+
+                val email = Email.trim().lowercase()
+
+                if (email.isBlank()) {
+                    loginStatus = "Please enter your email"
+                    return@launch
+                }
+
+                _otpVerified.value = false
+                verifiedEmail = null
+                _otpSent.value = false
+
+                loginStatus = "Sending OTP..."
+
+                println("EMAIL BEING SENT: '$email'")
+
+                Apirepository.sendOtp(email)
+
+                _otpSent.value = true
+
+                loginStatus = "OTP sent successfully!"
+
+                println(loginStatus)
+
+            } catch (e: retrofit2.HttpException) {
+
+                val errorBody =
+                    e.response()?.errorBody()?.string()
+
+                println("HTTP CODE: ${e.code()}")
+                println("SERVER ERROR: $errorBody")
+
+                loginStatus = "OTP failed: ${e.code()}"
+
+            } catch (e: Exception) {
+
+                println("NETWORK ERROR: ${e.message}")
+
+                loginStatus = "OTP failed: ${e.message}"
+            }
+        }
+    }
+
+    // Verify OTP
+
+    fun verifyOtp(
+        email: String,
+        otp: String,
+        onResult: (Boolean) -> Unit
+    ) {
+
+        viewModelScope.launch {
+            try {
+
+                val normalizedEmail = email.trim().lowercase()
+
+                if (normalizedEmail != Email.trim().lowercase()) {
+                    _otpVerified.value = false
+                    verifiedEmail = null
+                    loginStatus = "Email does not match"
+                    onResult(false)
+                    return@launch
+                }
+
+                loginStatus = "Verifying OTP..."
+
+                val response = Apirepository.verifyOtp(
+                    normalizedEmail,
+                    otp
+                )
+
+                if (response.success) {
+
+                    _otpVerified.value = true
+                    verifiedEmail = normalizedEmail
+
+                    loginStatus = "OTP verified successfully!"
+
+                    onResult(true)
+
+                } else {
+
+                    _otpVerified.value = false
+                    verifiedEmail = null
+
+                    loginStatus = response.message
+
+                    onResult(false)
+                }
+
+            } catch (e: Exception) {
+
+                _otpVerified.value = false
+                verifiedEmail = null
+
+                loginStatus =
+                    "OTP verification failed: ${e.message}"
+
                 onResult(false)
             }
         }
